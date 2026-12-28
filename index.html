@@ -33,7 +33,7 @@
   </form>
 
   <script>
-    const PROXY_URL = "https://workers.dev";
+    const PROXY_URL = ["https://", "zachys-chatbot-api", ".zachariahusmanqureshi", ".workers.dev"].join("");
     const chat = document.getElementById("chat");
     const form = document.getElementById("form");
     const input = document.getElementById("input");
@@ -58,7 +58,8 @@
       if (text.toLowerCase().startsWith("/imagine ")) {
         const prompt = text.slice(9).trim();
         const pending = addMessage("bot", `Generating image for: ${prompt}...`);
-        const imgUrl = `https://pollinations.ai{encodeURIComponent(prompt)}?nologo=true`;
+        const imgBase = ["https://", "image.pollinations.ai", "/prompt/"].join("");
+        const imgUrl = `${imgBase}${encodeURIComponent(prompt)}?nologo=true`;
         const img = document.createElement("img");
         img.src = imgUrl;
         img.alt = prompt;
