@@ -3,95 +3,104 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>ZachysAIChatbot.com</title>
+  <title>AEI and AI</title>
   <style>
-    :root { --bg: #0f1115; --panel: #171a21; --user: #2563eb; --bot: #222631; --text: #f3f4f6; }
-    * { box-sizing: border-box; font-family: system-ui, -apple-system, sans-serif; }
-    body { margin: 0; background: var(--bg); color: var(--text); display: flex; flex-direction: column; height: 100vh; }
-    header { padding: 14px 20px; border-bottom: 1px solid #2a2f3d; font-weight: 700; display: flex; justify-content: space-between; align-items: center; }
-    main { flex: 1; overflow-y: auto; padding: 20px; display: flex; flex-direction: column; gap: 12px; max-width: 860px; width: 100%; margin: 0 auto; }
-    .msg { padding: 12px 16px; border-radius: 12px; max-width: 82%; line-height: 1.5; white-space: pre-wrap; word-wrap: break-word; }
-    .user { background: var(--user); align-self: flex-end; }
-    .bot { background: var(--bot); align-self: flex-start; }
-    .msg img { margin-top: 8px; max-width: 100%; border-radius: 8px; display: block; }
-    form { display: flex; gap: 10px; padding: 14px 20px; border-top: 1px solid #2a2f3d; background: var(--panel); }
-    input { flex: 1; padding: 12px 14px; border-radius: 10px; border: 1px solid #343a4c; background: var(--bg); color: var(--text); font-size: 16px; }
-    button { padding: 12px 18px; border: 0; border-radius: 10px; background: var(--user); color: #fff; font-weight: 600; cursor: pointer; font-size: 16px; }
+    :root { --bg: #f4f6fb; --surface: rgba(255,255,255,0.8); --border: rgba(15,23,42,0.1); --text: #0f172a; --muted: #64748b; --user-bg: linear-gradient(135deg,#2563eb,#3b82f6); --bot-bg: rgba(255,255,255,0.92); --shadow: 0 8px 28px rgba(15,23,42,0.08); }
+    [data-theme="dark"] { --bg: #0b0e14; --surface: rgba(24,29,40,0.8); --border: rgba(255,255,255,0.12); --text: #f1f5f9; --muted: #94a3b8; --user-bg: linear-gradient(135deg,#2563eb,#1d4ed8); --bot-bg: rgba(30,36,50,0.9); --shadow: 0 8px 30px rgba(0,0,0,0.35); }
+    * { box-sizing: border-box; font-family: -apple-system, BlinkMacSystemFont, "SF Pro Display", "Segoe UI", sans-serif; }
+    body { margin: 0; background: var(--bg); color: var(--text); display: flex; flex-direction: column; height: 100vh; transition: background .25s, color .25s; }
+    header { padding: 12px 18px; backdrop-filter: blur(18px); background: var(--surface); border-bottom: 1px solid var(--border); display: flex; justify-content: space-between; align-items: center; gap: 10px; flex-wrap: wrap; z-index: 10; }
+    .brand { display: flex; align-items: center; gap: 10px; font-weight: 800; font-size: 17px; }
+    .logo-slot { width: 30px; height: 30px; border-radius: 10px; background: linear-gradient(135deg,#2563eb,#06b6d4); color: #fff; font-size: 12px; font-weight: 800; display: flex; align-items: center; justify-content: center; overflow: hidden; flex-shrink: 0; }
+    .logo-slot img { width: 100%; height: 100%; object-fit: cover; display: block; }
+    .badge { font-size: 11px; padding: 3px 9px; border-radius: 999px; font-weight: 700; background: rgba(16,185,129,0.16); color: #10b981; }
+    .controls { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+    select, .pill-btn { padding: 7px 13px; border-radius: 999px; border: 1px solid var(--border); background: var(--surface); color: var(--text); font-size: 13px; font-weight: 600; cursor: pointer; backdrop-filter: blur(12px); }
+    .pro-btn { background: linear-gradient(135deg,#f59e0b,#d97706); color: #fff; border: none; }
+    main { flex: 1; overflow-y: auto; padding: 20px 16px; display: flex; flex-direction: column; gap: 14px; max-width: 840px; width: 100%; margin: 0 auto; }
+    .msg-wrap { display: flex; flex-direction: column; max-width: 82%; }
+    .msg-wrap.user { align-self: flex-end; align-items: flex-end; }
+    .msg-wrap.bot { align-self: flex-start; align-items: flex-start; }
+    .bubble { padding: 13px 18px; border-radius: 24px; line-height: 1.55; word-wrap: break-word; box-shadow: var(--shadow); backdrop-filter: blur(16px); border: 1px solid var(--border); }
+    .user .bubble { background: var(--user-bg); color: #fff; border: none; border-bottom-right-radius: 6px; }
+    .bot .bubble { background: var(--bot-bg); color: var(--text); border-bottom-left-radius: 6px; }
+    .bubble img { margin-top: 8px; max-width: 100%; border-radius: 16px; display: block; }
+    .msg-actions { display: flex; gap: 6px; margin-top: 5px; padding: 0 6px; }
+    .mini-btn { background: none; border: none; color: var(--muted); font-size: 12px; cursor: pointer; padding: 2px 6px; border-radius: 8px; }
+    .mini-btn:hover { background: var(--border); color: var(--text); }
+    .preview-bar { max-width: 840px; width: 100%; margin: 0 auto; padding: 0 18px 6px; display: none; align-items: center; gap: 10px; font-size: 13px; color: var(--muted); }
+    .preview-bar img { height: 46px; border-radius: 10px; }
+    .composer-wrap { padding: 12px 16px 14px; background: var(--surface); backdrop-filter: blur(18px); border-top: 1px solid var(--border); }
+    form { max-width: 840px; margin: 0 auto; display: flex; align-items: center; gap: 8px; background: var(--bot-bg); border: 1px solid var(--border); border-radius: 999px; padding: 6px 8px; box-shadow: var(--shadow); }
+    .circle-btn { width: 38px; height: 38px; border-radius: 50%; border: none; background: transparent; color: var(--text); font-size: 19px; cursor: pointer; display: flex; align-items: center; justify-content: center; flex-shrink: 0; }
+    .circle-btn:hover { background: var(--border); }
+    .circle-btn.recording { background: #ef4444; color: #fff; animation: pulse 1.2s infinite; }
+    @keyframes pulse { 0%,100% { transform: scale(1); } 50% { transform: scale(1.08); } }
+    #input { flex: 1; border: none; background: transparent; color: var(--text); font-size: 15px; padding: 8px 6px; outline: none; }
+    .send-btn { padding: 9px 18px; border-radius: 999px; border: none; background: #2563eb; color: #fff; font-weight: 700; cursor: pointer; font-size: 14px; }
+    footer { text-align: center; font-size: 11px; color: var(--muted); padding-top: 6px; }
+    footer a { color: var(--muted); cursor: pointer; text-decoration: underline; }
+    .modal-bg { position: fixed; inset: 0; background: rgba(0,0,0,0.5); backdrop-filter: blur(6px); display: none; align-items: center; justify-content: center; padding: 16px; z-index: 50; }
+    .modal { background: var(--bg); color: var(--text); border: 1px solid var(--border); border-radius: 26px; max-width: 460px; width: 100%; padding: 22px; box-shadow: 0 20px 50px rgba(0,0,0,0.35); max-height: 85vh; overflow-y: auto; }
+    .modal h2 { margin: 0 0 14px; font-size: 19px; }
+    .setting-row { display: flex; justify-content: space-between; align-items: center; padding: 11px 0; border-bottom: 1px solid var(--border); gap: 12px; }
+    .setting-row:last-child { border-bottom: none; }
+    .close-modal { margin-top: 16px; width: 100%; padding: 11px; border-radius: 999px; border: none; background: #2563eb; color: #fff; font-weight: 700; cursor: pointer; }
   </style>
 </head>
 <body>
   <header>
-    <span>ZachysAIChatbot.com</span>
-    <small style="opacity:.7">Tip: type /imagine for images</small>
+    <div class="brand">
+      <div class="logo-slot" id="logoSlot">AEI</div>
+      <span>AEI and AI</span>
+      <span class="badge">UNLIMITED FREE</span>
+    </div>
+    <div class="controls">
+      <select id="modelSelect">
+        <option value="openai/gpt-oss-120b">AEI GPT-120B (Smart)</option>
+        <option value="openai/gpt-oss-20b">AEI GPT-20B (Balanced)</option>
+        <option value="llama-3.1-8b-instant">AEI Turbo 8B (Instant)</option>
+      </select>
+      <button class="pill-btn" id="newChatBtn">+ New Chat</button>
+      <button class="pill-btn" id="settingsBtn">Settings</button>
+      <button class="pill-btn pro-btn" id="upgradeBtn">Plans</button>
+    </div>
   </header>
-  <main id="chat">
-    <div class="msg bot">Hey! Ask me anything—from "Who was the capital of England?" to hard math or coding—or type <b>/imagine a futuristic city in Dubai</b>.</div>
-  </main>
-  <form id="form">
-    <input id="input" placeholder="Message ZachysAIChatbot.com..." autocomplete="off" required />
-    <button type="submit">Send</button>
-  </form>
-
-  <script>
-    const PROXY_URL = ["https://", "zachys-chatbot-api", ".zachariahusmanqureshi", ".workers.dev"].join("");
-    const chat = document.getElementById("chat");
-    const form = document.getElementById("form");
-    const input = document.getElementById("input");
-    const history = [];
-
-    function addMessage(role, text) {
-      const div = document.createElement("div");
-      div.className = `msg ${role}`;
-      div.textContent = text;
-      chat.appendChild(div);
-      chat.scrollTop = chat.scrollHeight;
-      return div;
-    }
-
-    form.addEventListener("submit", async (e) => {
-      e.preventDefault();
-      const text = input.value.trim();
-      if (!text) return;
-      input.value = "";
-      addMessage("user", text);
-
-      if (text.toLowerCase().startsWith("/imagine ")) {
-        const prompt = text.slice(9).trim();
-        const pending = addMessage("bot", `Generating image for: ${prompt}...`);
-        const imgBase = ["https://", "image.pollinations.ai", "/prompt/"].join("");
-        const imgUrl = `${imgBase}${encodeURIComponent(prompt)}?nologo=true`;
-        const img = document.createElement("img");
-        img.src = imgUrl;
-        img.alt = prompt;
-        img.onload = () => {
-          pending.textContent = `Image for: ${prompt}`;
-          pending.appendChild(img);
-          chat.scrollTop = chat.scrollHeight;
-        };
-        img.onerror = () => {
-          pending.textContent = "Image generation failed or was busy—try again in a few seconds!";
-        };
-        return;
-      }
-
-      history.push({ role: "user", content: text });
-      const pending = addMessage("bot", "Thinking...");
-
-      try {
-        const res = await fetch(PROXY_URL, {
-          method: "POST",
-          headers: { "Content-Type": "application/json" },
-          body: JSON.stringify({ messages: history })
-        });
-        const data = await res.json();
-        const reply = data.reply || "No response received.";
-        history.push({ role: "assistant", content: reply });
-        pending.textContent = reply;
-        chat.scrollTop = chat.scrollHeight;
-      } catch {
-        pending.textContent = "Request failed. Make sure your GROQ_API_KEY secret is saved in Cloudflare!";
-      }
-    });
-  </script>
-</body>
-</html>
+  <main id="chat"></main>
+  <div class="preview-bar" id="previewBar">
+    <img id="previewImg" alt="" />
+    <span id="previewName"></span>
+    <button class="mini-btn" id="clearAttach">Remove</button>
+  </div>
+  <div class="composer-wrap">
+    <form id="form">
+      <input type="file" id="fileInput" accept="image/*,.txt,.js,.py,.html,.css,.json,.md,.csv" hidden />
+      <button type="button" class="circle-btn" id="attachBtn" title="Attach image or file">+</button>
+      <input id="input" placeholder="Message AEI and AI, or type /imagine..." autocomplete="off" />
+      <button type="button" class="circle-btn" id="micBtn" title="Voice Conversation">Mic</button>
+      <button type="submit" class="send-btn">Send</button>
+    </form>
+    <footer>AEI and AI &bull; Founded by Zachariah Qureshi &bull; <a id="openTermsFooter">Terms &amp; Conditions</a></footer>
+  </div>
+  <div class="modal-bg" id="settingsModal">
+    <div class="modal">
+      <h2>General &amp; Voice Settings</h2>
+      <div class="setting-row"><div><strong>Brightness / Appearance</strong><br><small style="color:var(--muted)">Light, Dark, or System</small></div><select id="themeSelect"><option value="system">System</option><option value="light">Light</option><option value="dark">Dark</option></select></div>
+      <div class="setting-row"><div><strong>Voice Gender</strong><br><small style="color:var(--muted)">2 default voices</small></div><select id="voiceGender"><option value="female">Female</option><option value="male">Male</option></select></div>
+      <div class="setting-row"><div><strong>Voice Accent</strong><br><small style="color:var(--muted)">3 default accents</small></div><select id="voiceAccent"><option value="US">American (US)</option><option value="GB">British (UK)</option><option value="IN">Indian (IN)</option></select></div>
+      <div class="setting-row"><div><strong>Auto-Speak Replies</strong><br><small style="color:var(--muted)">Speak back in voice mode</small></div><input type="checkbox" id="autoSpeak" checked /></div>
+      <div class="setting-row"><div><strong>Legal</strong><br><small style="color:var(--muted)">Founder &amp; usage rules</small></div><button class="pill-btn" id="openTermsSettings">Terms &amp; Conditions</button></div>
+      <button class="close-modal" id="closeSettings">Done</button>
+    </div>
+  </div>
+  <div class="modal-bg" id="proModal">
+    <div class="modal">
+      <h2>AEI and AI Plans</h2>
+      <div class="setting-row"><div><strong>Unlimited Launch Tier</strong><br><small style="color:var(--muted)">Unlimited chats, all models, FLUX images &amp; voice</small></div><span class="badge">ACTIVE</span></div>
+      <div class="setting-row"><div><strong>AEI Pro ($9.99/mo)</strong><br><small style="color:var(--muted)">Future premium perks &amp; priority tools</small></div><span class="badge">UNLOCKED</span></div>
+      <button class="close-modal" id="closePro">Close</button>
+    </div>
+  </div>
+  <div class="modal-bg" id="termsModal">
+    <div class="modal">
+      <h2>Terms &amp; Conditions</h2>
