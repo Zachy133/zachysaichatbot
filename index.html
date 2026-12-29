@@ -93,7 +93,9 @@
       <footer>AEI and AI &bull; Founded by Zachariah Qureshi &bull; <a id="openTermsFooter">Terms &amp; Conditions</a></footer>
     </div>
   </div>
-  <div class="modal-bg" id="settingsModal">
+
+
+    <div class="modal-bg" id="settingsModal">
     <div class="modal">
       <h2>General &amp; Voice Settings</h2>
       <div class="setting-row"><div><strong>Brightness / Appearance</strong><br><small style="color:var(--muted)">Light, Dark, or System</small></div><select id="themeSelect"><option value="system">System</option><option value="light">Light</option><option value="dark">Dark</option></select></div>
@@ -104,3 +106,146 @@
       <button class="close-modal" id="closeSettings">Done</button>
     </div>
   </div>
+  <div class="modal-bg" id="proModal">
+    <div class="modal">
+      <h2>AEI and AI Plans</h2>
+      <div class="setting-row"><div><strong>Unlimited Launch Tier</strong><br><small style="color:var(--muted)">Unlimited chats, all models, FLUX images &amp; voice</small></div><span class="badge">ACTIVE</span></div>
+      <div class="setting-row"><div><strong>AEI Pro ($9.99/mo)</strong><br><small style="color:var(--muted)">Future premium perks &amp; priority tools</small></div><span style="font-size:12px;color:var(--muted);font-weight:700">UNLOCKED</span></div>
+      <button class="close-modal" id="closePro">Close</button>
+    </div>
+  </div>
+  <div class="modal-bg" id="termsModal">
+    <div class="modal">
+      <h2>Terms &amp; Conditions</h2>
+      <p style="font-size:14px;line-height:1.6;color:var(--muted)">AEI and AI was created and founded by <strong style="color:var(--text)">Zachariah Qureshi</strong>. All branding, design, and platform rights belong to its founder, Zachariah Qureshi.<br><br>All users currently enjoy unlimited free access to AEI and AI models, voice chat, and FLUX image generation.<br><br>Responses and generated images are produced by artificial intelligence and may occasionally contain errors. Please verify important facts.<br><br>Users agree not to use AEI and AI for harmful, illegal, or abusive activities.</p>
+      <button class="close-modal" id="closeTerms">I Agree</button>
+    </div>
+  </div>
+  <script>
+    const PROXY_URL = ["https://", "zachys-chatbot-api", ".zachariahusmanqureshi", ".workers.dev"].join("");
+    const chat = document.getElementById("chat"), form = document.getElementById("form"), input = document.getElementById("input");
+    const modelSelect = document.getElementById("modelSelect"), fileInput = document.getElementById("fileInput");
+    const previewBar = document.getElementById("previewBar"), previewImg = document.getElementById("previewImg"), previewName = document.getElementById("previewName");
+    const chatListEl = document.getElementById("chatList"), sidebar = document.getElementById("sidebar");
+
+    let sessions = [];
+    try { sessions = JSON.parse(localStorage.getItem("aei_sessions") || "[]"); } catch { sessions = []; }
+    if (!Array.isArray(sessions)) sessions = [];
+    let currentId = null, attachedImage = null, attachedFileText = null, voiceUsed = false;
+
+    document.getElementById("toggleSideBtn").onclick = () => sidebar.classList.toggle("closed");
+    function saveSessions() { localStorage.setItem("aei_sessions", JSON.stringify(sessions)); renderSidebar(); }
+    function renderSidebar() {
+      chatListEl.innerHTML = "";
+      sessions.forEach((s) => {
+        const item = document.createElement("div");
+        item.className = "chat-item" + (s.id === currentId ? " active" : "");
+        const title = document.createElement("span");
+        title.className = "chat-title";
+        title.textContent = s.title || "New Chat";
+        title.onclick = () => loadSession(s.id);
+        const del = document.createElement("button");
+        del.className = "del-chat";
+        del.textContent = "x";
+        del.onclick = (e) => { e.stopPropagation(); sessions = sessions.filter((x) => x.id !== s.id); saveSessions(); if (currentId === s.id) startNewChat(); };
+        item.append(title, del);
+        chatListEl.appendChild(item);
+      });
+    }
+    function startNewChat() {
+      currentId = Date.now().toString();
+      sessions.unshift({ id: currentId, title: "New Chat", messages: [], display: [] });
+      saveSessions();
+      chat.innerHTML = "";
+      renderBubble("bot", "Hey! Welcome to **AEI and AI**. Ask me anything, tap **Mic** to talk, click **+** to upload a photo/file, or say **make an image of a cat**.");
+    }
+    function loadSession(id) {
+      const s = sessions.find((x) => x.id === id);
+      if (!s) return;
+      currentId = s.id;
+      renderSidebar();
+      chat.innerHTML = "";
+      renderBubble("bot", "Hey! Welcome to **AEI and AI**. Ask me anything, tap **Mic** to talk, click **+** to upload a photo/file, or say **make an image of a cat**.");
+      s.display.forEach((m) => renderBubble(m.role, m.text, m.imgUrl));
+    }
+    document.getElementById("sideNewBtn").onclick = startNewChat;
+
+    function formatReply(text) {
+      let html = text.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;");
+      html = html.replace(/\*\*([^*]+)\*\*/g, "<strong>$1</strong>").replace(/\*([^*]+)\*/g, "<em>$1</em>").replace(/\*/g, "");
+      return html.replace(/\n/g, "<br>");
+    }
+
+    const themeSelect = document.getElementById("themeSelect");
+    themeSelect.value = localStorage.getItem("aei_theme") || "system";
+    function applyTheme() {
+      const mode = themeSelect.value;
+      localStorage.setItem("aei_theme", mode);
+      const dark = mode === "dark" || (mode === "system" && window.matchMedia("(prefers-color-scheme: dark)").matches);
+      document.documentElement.setAttribute("data-theme", dark ? "dark" : "light");
+    }
+    themeSelect.addEventListener("change", applyTheme);
+    window.matchMedia("(prefers-color-scheme: dark)").addEventListener("change", applyTheme);
+    applyTheme();
+
+    let voices = [];
+    window.speechSynthesis.onvoiceschanged = () => { voices = window.speechSynthesis.getVoices(); };
+    function speakText(text) {
+      window.speechSynthesis.cancel();
+      const utter = new SpeechSynthesisUtterance(text.replace(/[*#]/g, ""));
+      const accent = document.getElementById("voiceAccent").value;
+      const gender = document.getElementById("voiceGender").value;
+      utter.lang = { US: "en-US", GB: "en-GB", IN: "en-IN" }[accent] || "en-US";
+      const all = voices.length ? voices : window.speechSynthesis.getVoices();
+      const byAccent = all.filter((v) => v.lang.toLowerCase().includes(accent.toLowerCase()));
+      const hints = gender === "female" ? ["female","zira","samantha","victoria","karen","hazel","susan","heera","raveena"] : ["male","david","daniel","alex","george","ravi","rishi"];
+      const picked = byAccent.find((v) => hints.some((h) => v.name.toLowerCase().includes(h))) || byAccent[0];
+      if (picked) utter.voice = picked;
+      utter.pitch = gender === "female" ? 1.08 : 0.92;
+      window.speechSynthesis.speak(utter);
+    }
+
+    const micBtn = document.getElementById("micBtn");
+    const SpeechRec = window.SpeechRecognition || window.webkitSpeechRecognition;
+    if (SpeechRec) {
+      const rec = new SpeechRec();
+      rec.lang = "en-US";
+      micBtn.onclick = () => { rec.start(); micBtn.classList.add("recording"); };
+      rec.onresult = (e) => { micBtn.classList.remove("recording"); input.value = e.results[0][0].transcript; voiceUsed = true; form.dispatchEvent(new Event("submit")); };
+      rec.onerror = () => micBtn.classList.remove("recording");
+      rec.onend = () => micBtn.classList.remove("recording");
+    }
+
+    document.getElementById("attachBtn").onclick = () => fileInput.click();
+    fileInput.onchange = () => {
+      const file = fileInput.files[0];
+      if (!file) return;
+      previewBar.style.display = "flex";
+      previewName.textContent = file.name;
+      const reader = new FileReader();
+      if (file.type.startsWith("image/")) {
+        reader.onload = () => { attachedImage = reader.result; previewImg.src = attachedImage; previewImg.style.display = "block"; };
+        reader.readAsDataURL(file);
+      } else {
+        previewImg.style.display = "none";
+        reader.onload = () => { attachedFileText = "File (" + file.name + "):\n" + reader.result.slice(0, 6000); };
+        reader.readAsText(file);
+      }
+    };
+    document.getElementById("clearAttach").onclick = () => { attachedImage = null; attachedFileText = null; fileInput.value = ""; previewBar.style.display = "none"; };
+
+    function renderBubble(role, rawText, imgSrc = null) {
+      const wrap = document.createElement("div");
+      wrap.className = "msg-wrap " + role;
+      const bubble = document.createElement("div");
+      bubble.className = "bubble";
+      if (role === "bot") bubble.innerHTML = formatReply(rawText);
+      else bubble.textContent = rawText;
+      if (imgSrc) { const img = document.createElement("img"); img.src = imgSrc; bubble.appendChild(img); }
+      wrap.appendChild(bubble);
+      if (role === "bot") {
+        const actions = document.createElement("div");
+        actions.className = "msg-actions";
+        const copyBtn = document.createElement("button");
+        copyBtn.className = "mini-btn";
+        copyBtn.textContent = "Copy";
